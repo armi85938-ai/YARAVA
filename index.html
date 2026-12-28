@@ -864,6 +864,7 @@ const SUPABASE_URL = 'https://nlcwjzckyihggcmhmoct.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_t6y_u65RL9H_N1_0R9mM1g_4yCee2Ie';
 const SUPABASE_STATE_ENDPOINT = SUPABASE_URL + '/rest/v1/ava_yar_state';
 let cloudWriteQueue = Promise.resolve();
+let cloudPendingWrites = 0;
 let cloudReady = false;
 let cloudErrorShown = false;
 function cloudHeaders(extra={}){
@@ -871,14 +872,15 @@ function cloudHeaders(extra={}){
 }
 async function pullCloudState(){
   const response = await fetch(SUPABASE_STATE_ENDPOINT + '?id=eq.1&select=payload', {
-    method:'GET', headers:cloudHeaders()
+    method:'GET', headers:cloudHeaders(), cache:'no-store'
   });
   if(!response.ok) throw new Error('Supabase read ' + response.status);
   const rows = await response.json();
   return rows.length && rows[0].payload && Object.keys(rows[0].payload).length ? rows[0].payload : null;
 }
 function pushCloudState(snapshot){
-  cloudWriteQueue = cloudWriteQueue.then(async () => {
+  cloudPendingWrites++;
+  const operation = cloudWriteQueue.then(async () => {
     const response = await fetch(SUPABASE_STATE_ENDPOINT + '?on_conflict=id', {
       method:'POST',
       headers:cloudHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),
@@ -886,11 +888,16 @@ function pushCloudState(snapshot){
     });
     if(!response.ok) throw new Error('Supabase write ' + response.status);
     cloudErrorShown = false;
+    return true;
   }).catch(error => {
     console.error('Cloud save failed:',error);
-    if(!cloudErrorShown){ cloudErrorShown=true; if(typeof toast==='function') toast('ذخیره ابری انجام نشد؛ SQL و اتصال را بررسی کن','error'); }
+    if(!cloudErrorShown){ cloudErrorShown=true; if(typeof toast==='function') toast('ذخیره ابری انجام نشد؛ اتصال دیتابیس را بررسی کن','error'); }
+    return false;
+  }).finally(() => {
+    cloudPendingWrites = Math.max(0, cloudPendingWrites - 1);
   });
-  return cloudWriteQueue;
+  cloudWriteQueue = operation;
+  return operation;
 }
 
 const DB_KEY='avayar_db_v1';
@@ -2743,7 +2750,7 @@ function openAvatarGallery(){
       }).join('')}
     </div>
     <button type="button" class="btn btn-primary btn-block" style="margin-top:14px" onclick="document.getElementById('avatarFileInput').click()"> انتخاب عکس از گالری گوشی</button>
-    <p class="hint-text" style="margin-top:8px">عکس به‌صورت خودکار بهینه و در مرورگر ذخیره می‌شود.</p>
+    <p class="hint-text" style="margin-top:8px">عکس بهینه می‌شود و پس از ذخیره ابری برای سایر کاربران نیز قابل مشاهده خواهد بود.</p>
   `;
   openModal('انتخاب پروفایل', body);
 }
@@ -2761,20 +2768,21 @@ function handleAvatarFile(e){
   const reader = new FileReader();
   reader.onload = () => {
     const img = new Image();
-    img.onload = () => {
+    img.onload = async () => {
       try{
-        const size = 256;
+        const size = 192;
         const canvas = document.createElement('canvas');
         canvas.width = size; canvas.height = size;
         const ctx = canvas.getContext('2d');
         const min = Math.min(img.width, img.height);
         const sx = (img.width - min) / 2, sy = (img.height - min) / 2;
         ctx.drawImage(img, sx, sy, min, min, 0, 0, size, size);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.70);
         sessionUser.avatar = dataUrl;
-        saveDB();
+        const cloudSaved = await saveDB();
         closeModal(true);
-        toast('عکس پروفایل ذخیره شد ','success');
+        if(cloudSaved) toast('عکس پروفایل برای همه ذخیره شد','success');
+        else toast('عکس فقط روی این دستگاه ذخیره شد؛ اتصال ابری را بررسی کن','error');
         renderAll();
       }catch(err){ toast('خطا در پردازش تصویر','error'); }
     };
@@ -2864,9 +2872,29 @@ async function boot(){
   await loadDB();
   document.getElementById('loginForm').addEventListener('submit', handleLogin);
   document.getElementById('avatarFileInput').addEventListener('change', handleAvatarFile);
+  // همگام‌سازی سبک پروفایل‌ها و پیام‌ها؛ هنگام ذخیره‌سازی محلی/ابری اجرا نمی‌شود.
   setInterval(async () => {
-    if(!cloudReady || !sessionUser) return;
-    try{ const remote=await pullCloudState(); if(remote && Array.isArray(remote.messages)){ const before=JSON.stringify(db.messages||[]); const after=JSON.stringify(remote.messages); if(before!==after){ db.messages=remote.messages; try{localStorage.setItem(DB_KEY,JSON.stringify(db));}catch(e){} if(currentTab==='messenger') renderMessenger(); } } }catch(e){}
+    if(!cloudReady || !sessionUser || cloudPendingWrites > 0) return;
+    try{
+      const remote = await pullCloudState();
+      if(!remote) return;
+      let usersChanged = false;
+      let messagesChanged = false;
+      if(remote.users && typeof remote.users === 'object'){
+        usersChanged = JSON.stringify(db.users || {}) !== JSON.stringify(remote.users);
+        if(usersChanged) db.users = remote.users;
+      }
+      if(Array.isArray(remote.messages)){
+        messagesChanged = JSON.stringify(db.messages || []) !== JSON.stringify(remote.messages);
+        if(messagesChanged) db.messages = remote.messages;
+      }
+      if(usersChanged || messagesChanged){
+        sessionUser = db.users[sessionUser.username] || sessionUser;
+        try{ localStorage.setItem(DB_KEY, JSON.stringify(db)); }catch(e){}
+        if(usersChanged) renderAll();
+        else if(messagesChanged && currentTab === 'messenger') renderMessenger();
+      }
+    }catch(error){ console.warn('Cloud profile sync failed:', error); }
   }, 5000);
 
   let sess = null;
