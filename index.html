@@ -652,13 +652,16 @@ select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted)
   .nav-btn{width:64px;}
   .nav-logo{width:42px;height:42px;}
 }
+
+.badge-shop-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}.badge-shop-summary::-webkit-details-marker{display:none}.badge-shop-summary .card-title{margin:0}.badge-shop-disclosure[open] .disclosure-chevron{transform:rotate(180deg)}.badge-shop-body{padding-top:12px}.messenger-head{display:flex;align-items:center;gap:13px;padding:17px}.messenger-head b{display:block;color:var(--brand-ink);font-size:15px}.messenger-head small,.messenger-user small,.chat-person small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.messenger-mark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#4f46e5,#0891b2);box-shadow:0 8px 20px #4f46e533}.messenger-layout{display:grid;grid-template-columns:minmax(115px,.72fr) minmax(0,1.5fr);gap:12px;padding:12px}.messenger-users{min-width:0;border-left:1px solid var(--border);padding-left:9px}.messenger-user{width:100%;display:flex;align-items:center;gap:7px;padding:8px 5px;border:0;border-radius:12px;background:transparent;color:var(--text);text-align:right;cursor:pointer}.messenger-user.active{background:var(--primary-soft)}.messenger-user span{min-width:0;flex:1}.messenger-user b{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.messenger-chat{min-width:0}.chat-person{display:flex;align-items:center;gap:9px;padding:4px 0 10px;border-bottom:1px solid var(--border)}.chat-person div:nth-child(2){flex:1;min-width:0}.chat-person b{font-size:12px}.chat-messages{height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px 2px}.chat-bubble{max-width:88%;padding:9px 12px;border-radius:14px;font-size:12px;line-height:1.8;overflow-wrap:anywhere}.chat-bubble small{display:block;font-size:9px;opacity:.65;margin-top:3px}.chat-bubble.mine{align-self:flex-start;background:var(--primary-soft);color:var(--text);border-bottom-right-radius:4px}.chat-bubble.theirs{align-self:flex-end;background:var(--surface-3);border-bottom-left-radius:4px}.chat-compose{display:flex;gap:7px}.chat-compose .input{flex:1;min-width:0}.chat-compose .btn{min-width:44px}.@media(max-width:520px){.messenger-layout{grid-template-columns:1fr}.messenger-users{border-left:0;border-bottom:1px solid var(--border);padding:0 0 8px;display:flex;gap:5px;overflow-x:auto}.messenger-users>.card-title{display:none}.messenger-user{width:auto;min-width:105px;flex-shrink:0}.chat-messages{height:42vh;min-height:220px}}
+
 </style>
 
 <style id="avayar-graphic-refresh">
 .card{border-radius:23px;box-shadow:0 12px 34px rgba(27,20,100,.08),inset 0 1px 0 rgba(255,255,255,.55);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
 .card:hover{box-shadow:0 18px 42px rgba(27,20,100,.12);border-color:color-mix(in srgb,var(--primary-3) 28%,var(--border))}
 .liquid-nav{width:min(92vw,410px);justify-content:space-evenly;backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);border:1px solid rgba(255,255,255,.9);box-shadow:0 20px 52px rgba(27,20,100,.23),inset 0 1px 0 rgba(255,255,255,.95)}
-.nav-btn{width:30%;}
+.nav-btn{width:23%;font-size:9.5px;}
 .password-disclosure{padding:0;overflow:hidden}
 .password-disclosure summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:15px 16px;user-select:none}
 .password-disclosure summary::-webkit-details-marker{display:none}
@@ -767,6 +770,7 @@ select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted)
     <main class="main">
       <div id="pageHome" class="page"></div>
       <div id="pagePoints" class="page hidden"></div>
+      <div id="pageMessenger" class="page hidden"></div>
       <div id="pageMe" class="page hidden"></div>
     </main>
 
@@ -779,6 +783,10 @@ select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted)
       <button class="nav-btn" data-tab="points" onclick="switchTab('points')">
         <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.4 1.3-2.5 3-2.5s3 1.1 3 2.5-1.3 2.5-3 2.5-3 1.1-3 2.5 1.3 2.5 3 2.5 3-1.1 3-2.5"/></svg>
         <span>امتیازات</span>
+      </button>
+      <button class="nav-btn" data-tab="messenger" onclick="switchTab('messenger')">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5.5 4v-4.8A2.5 2.5 0 0 1 4 13.5z"/><path d="M8 8h8M8 11.5h5"/></svg>
+        <span>پیام‌رسان</span>
       </button>
       <button class="nav-btn" data-tab="me" onclick="switchTab('me')">
         <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5"/></svg>
@@ -1184,7 +1192,7 @@ async function loadDB(){
     cloudReady=false;
   }
   if(!db || typeof db!=='object') db=seedDB();
-  ['users','exams','submissions','notifications','giftCodes'].forEach(k=>{ if(!db[k]) db[k]=(k==='users')?{}:[]; });
+  ['users','exams','submissions','notifications','giftCodes','messages'].forEach(k=>{ if(!db[k]) db[k]=(k==='users')?{}:[]; });
   const defaults=seedDB();
   Object.values(defaults.users).forEach(u=>{ if(!db.users[u.username]) db.users[u.username]=u; });
   Object.values(db.users).forEach(u=>{
@@ -2230,9 +2238,17 @@ function renderHomeStudent(page){
       </div>
     </div>
 
+    <div class="report-title">آزمون‌های فعال</div>
+    ${db.exams.filter(ex => !mySubs.some(sub => sub.examId === ex.id)).length
+      ? db.exams.filter(ex => !mySubs.some(sub => sub.examId === ex.id)).map(ex => {
+          const totalCoins = ex.questions.reduce((sum,q) => sum + (Number(q.coins)||0),0);
+          return `<div class="card exam-card"><div class="exam-card-top"><div class="exam-card-title">${esc(ex.title)}</div><span class="status-pill new">فعال</span></div>${ex.desc ? `<p class="exam-desc">${esc(ex.desc)}</p>`:''}<div class="meta-chips"><span class="chip">${faNum(ex.timeLimit)} دقیقه</span><span class="chip">${faNum(ex.questions.length)} سوال</span><span class="chip">${coinSVG(14,false)} ${faNum(totalCoins)} سکه</span></div><button type="button" class="btn btn-primary btn-block" style="margin-top:10px" onclick="startExam('${ex.id}')">شروع آزمون</button></div>`;
+        }).join('')
+      : `<div class="card"><div class="empty-state">در حال حاضر آزمون فعالی برای شما وجود ندارد.</div></div>`}
+
     <div class="card gift-card">
       <div class="card-title-row">
-        <div class="card-title"> کد هدیه</div>
+        <div class="card-title">کد هدیه</div>
         <span class="hint">کد را وارد کن و سکه بگیر!</span>
       </div>
       <form class="gift-form" onsubmit="redeemGift(event)" autocomplete="off">
@@ -2245,8 +2261,14 @@ function renderHomeStudent(page){
       <div id="giftMsg" class="gift-msg"></div>
     </div>
 
-    <div class="report-title"> آزمون‌های برگزار شده</div>
-    ${db.exams.length ? examCards : `<div class="card"><div class="empty-state"><span class="emoji"></span>هنوز آزمونی برگزار نشده است.<br>وقتی مدیر آزمون بسازد، اینجا نمایش داده می‌شود.</div></div>`}
+    <div class="report-title">آزمون‌های برگزار شده</div>
+    ${mySubs.length ? db.exams.filter(ex => mySubs.some(sub => sub.examId === ex.id)).map(ex => {
+      const sub = mySubs.find(x => x.examId === ex.id);
+      const totalCoins = ex.questions.reduce((sum,q) => sum + (Number(q.coins)||0),0);
+      const status = sub.status === 'graded' ? '<span class="status-pill graded">تصحیح شده</span>' : '<span class="status-pill pending">در انتظار تصحیح</span>';
+      const detail = sub.status === 'graded' ? `<div class="result-strip">نمره: ${faNum(sub.score)} از ۱۰۰ • +${faNum(sub.earnedCoins)} سکه</div>` : `<div class="result-strip">پاسخ‌ها ثبت شده و منتظر تصحیح مدیر است.</div>`;
+      return `<div class="card exam-card"><div class="exam-card-top"><div class="exam-card-title">${esc(ex.title)}</div>${status}</div>${ex.desc ? `<p class="exam-desc">${esc(ex.desc)}</p>`:''}<div class="meta-chips"><span class="chip">${faNum(ex.timeLimit)} دقیقه</span><span class="chip">${faNum(ex.questions.length)} سوال</span><span class="chip">${coinSVG(14,false)} ${faNum(totalCoins)} سکه</span></div>${detail}</div>`;
+    }).join('') : `<div class="card"><div class="empty-state">هنوز آزمونی برگزار نکرده‌ای.</div></div>`}
   `;
 }
 
@@ -2512,6 +2534,22 @@ function renderPointsManager(page){
   `;
 }
 
+/* ================= MESSENGER ================= */
+function renderMessenger(){
+  const page=document.getElementById('pageMessenger'); if(!page || !sessionUser) return;
+  const others=Object.values(db.users).filter(u=>u.username!==sessionUser.username);
+  const selected=window.activeChatUser && db.users[window.activeChatUser] ? window.activeChatUser : (others[0]?.username || '');
+  window.activeChatUser=selected;
+  const thread=(db.messages||[]).filter(m => (m.from===sessionUser.username && m.to===selected)||(m.from===selected && m.to===sessionUser.username)).sort((a,b)=>a.time-b.time);
+  const target=db.users[selected];
+  page.innerHTML=`<div class="messenger-head card"><div class="messenger-mark"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5.5 4v-4.8A2.5 2.5 0 0 1 4 13.5z"/><path d="M8 8h8M8 11.5h5"/></svg></div><div><b>پیام‌رسان آوا یار</b><small>گفت‌وگوی مستقیم با اعضا</small></div></div>
+  <div class="card messenger-layout"><div class="messenger-users"><div class="card-title">اعضا</div>${others.map(u=>`<button class="messenger-user ${u.username===selected?'active':''}" onclick="selectChat('${esc(u.username)}')">${renderAvatar(u,38)}<span><b>${esc(u.displayName)}</b><small>@${esc(u.username)}</small></span>${u.badge && u.ownedBadges.includes(u.badge)?badgeHTML(u.badge,22):''}</button>`).join('')}</div>
+  <div class="messenger-chat">${target?`<div class="chat-person">${renderAvatar(target,40)}<div><b>${esc(target.displayName)}</b><small>@${esc(target.username)} ${target.role==='manager'?'• مدیر':'• دانش‌آموز'}</small></div>${target.badge && target.ownedBadges.includes(target.badge)?badgeHTML(target.badge,25):''}</div><div class="chat-messages" id="chatMessages">${thread.length?thread.map(m=>`<div class="chat-bubble ${m.from===sessionUser.username?'mine':'theirs'}"><div>${esc(m.text)}</div><small>${faDateTime(m.time)}</small></div>`).join(''):'<div class="empty-state">هنوز پیامی در این گفت‌وگو نیست.</div>'}</div><form class="chat-compose" onsubmit="sendChatMessage(event)"><input id="chatText" class="input" maxlength="1200" placeholder="پیامت را بنویس…" required><button class="btn btn-primary" type="submit" aria-label="ارسال"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 12 16-8-5 16-3-6-8-2zM12 14l8-10"/></svg></button></form>`:'<div class="empty-state">عضو دیگری برای گفت‌وگو وجود ندارد.</div>'}</div></div>`;
+  const box=document.getElementById('chatMessages'); if(box) box.scrollTop=box.scrollHeight;
+}
+function selectChat(username){window.activeChatUser=username;renderMessenger();}
+function sendChatMessage(e){e.preventDefault();const input=document.getElementById('chatText');const value=(input?.value||'').trim();const to=window.activeChatUser;if(!value||!to)return;if(!Array.isArray(db.messages))db.messages=[];db.messages.push({id:uid(),from:sessionUser.username,to,text:value,time:Date.now()});saveDB();renderMessenger();}
+
 /* ================= ME / PROFILE ================= */
 function renderMe(){
   const page = document.getElementById('pageMe');
@@ -2560,24 +2598,25 @@ function renderMe(){
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-title-row">
+    <details class="card badge-shop-disclosure">
+      <summary class="card-title-row badge-shop-summary">
         <div class="card-title"> فروشگاه نشان‌ها</div>
-        <span class="coin-balance">${coinSVG(17,false)} ${faNum(u.coins)} سکه</span>
-      </div>
+        <span class="coin-balance">${u.role === 'manager' ? 'دسترسی مدیر' : `${coinSVG(17,false)} ${faNum(u.coins)} سکه`}</span><span class="disclosure-chevron">⌄</span>
+      </summary>
+      <div class="badge-shop-body">
       <p class="hint-text">با آزمون دادن و کد هدیه سکه بگیر و نشان دلخواهت را بخر و کنار اسمت فعال کن. نشان‌ها متحرک و خاص هستند </p>
       <div class="badge-grid">
         ${BADGES.map(b => {
           const owned = u.ownedBadges.includes(b.id);
           const active = u.badge === b.id;
-          const canBuy = (Number(u.coins) || 0) >= b.price;
+          const canBuy = u.role === 'manager' || (Number(u.coins) || 0) >= b.price;
           let btn;
           if(owned){
             btn = active
               ? `<button type="button" class="btn btn-sm btn-badge active" disabled> فعال</button>`
               : `<button type="button" class="btn btn-sm btn-primary" onclick="equipBadge('${b.id}')">استفاده</button>`;
           } else {
-            btn = `<button type="button" class="btn btn-sm ${canBuy ? 'btn-buy' : 'btn-disabled'}" ${canBuy ? '' : 'disabled'} onclick="buyBadge('${b.id}')">${coinSVG(13,false)} خرید ${faNum(b.price)}</button>`;
+            btn = `<button type="button" class="btn btn-sm ${canBuy ? 'btn-buy' : 'btn-disabled'}" ${canBuy ? '' : 'disabled'} onclick="buyBadge('${b.id}')">${u.role === 'manager' ? 'بازکردن رایگان' : `${coinSVG(13,false)} خرید ${faNum(b.price)}`}</button>`;
           }
           return `<div class="badge-card ${owned ? 'owned' : ''} ${active ? 'active' : ''}">
             <div class="badge-preview">${badgeSVG(b.id)}</div>
@@ -2588,7 +2627,8 @@ function renderMe(){
         }).join('')}
       </div>
       ${activeBadge ? `<button type="button" class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="unequipBadge()">حذف نشان فعال</button>` : ''}
-    </div>
+      </div>
+    </details>
 
     <div class="card">
       <div class="card-title"> تم ظاهر سایت</div>
@@ -2699,8 +2739,9 @@ function buyBadge(id){
   if(!b) return;
   const u = sessionUser;
   if(u.ownedBadges.includes(id)){ toast('این نشان را قبلاً داری','info'); return; }
-  if((Number(u.coins) || 0) < b.price){ toast('سکه کافی نداری  از آزمون‌ها و کد هدیه سکه بگیر','error'); return; }
-  u.coins -= b.price;
+  const isManager = u.role === 'manager';
+  if(!isManager && (Number(u.coins) || 0) < b.price){ toast('سکه کافی نداری؛ از آزمون‌ها و کد هدیه سکه بگیر','error'); return; }
+  if(!isManager) u.coins -= b.price;
   u.ownedBadges.push(id);
   u.badge = id;
   saveDB();
@@ -2745,7 +2786,7 @@ function changePassword(){
 
 /* ================= ROUTER / RENDER ================= */
 function switchTab(tab){
-  if(!['home','points','me'].includes(tab)) return;
+  if(!['home','points','messenger','me'].includes(tab)) return;
   currentTab = tab;
   renderAll();
   window.scrollTo({top:0, behavior:'smooth'});
@@ -2753,7 +2794,7 @@ function switchTab(tab){
 function renderAll(){
   if(!sessionUser) return;
   renderHeader();
-  ['home','points','me'].forEach(t => {
+  ['home','points','messenger','me'].forEach(t => {
     const el = document.getElementById('page' + t.charAt(0).toUpperCase() + t.slice(1));
     if(el) el.classList.toggle('hidden', t !== currentTab);
   });
@@ -2762,6 +2803,7 @@ function renderAll(){
   });
   if(currentTab === 'home') renderHome();
   else if(currentTab === 'points') renderPoints();
+  else if(currentTab === 'messenger') renderMessenger();
   else renderMe();
 }
 
@@ -2771,6 +2813,10 @@ async function boot(){
   await loadDB();
   document.getElementById('loginForm').addEventListener('submit', handleLogin);
   document.getElementById('avatarFileInput').addEventListener('change', handleAvatarFile);
+  setInterval(async () => {
+    if(!cloudReady || !sessionUser) return;
+    try{ const remote=await pullCloudState(); if(remote && Array.isArray(remote.messages)){ const before=JSON.stringify(db.messages||[]); const after=JSON.stringify(remote.messages); if(before!==after){ db.messages=remote.messages; try{localStorage.setItem(DB_KEY,JSON.stringify(db));}catch(e){} if(currentTab==='messenger') renderMessenger(); } } }catch(e){}
+  }, 5000);
 
   let sess = null;
   try{ sess = localStorage.getItem(SESSION_KEY); }catch(e){}
