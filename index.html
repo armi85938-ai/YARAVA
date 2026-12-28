@@ -656,6 +656,32 @@ select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted)
 
 .badge-shop-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}.badge-shop-summary::-webkit-details-marker{display:none}.badge-shop-summary .card-title{margin:0}.badge-shop-disclosure[open] .disclosure-chevron{transform:rotate(180deg)}.badge-shop-body{padding-top:12px}.messenger-head{display:flex;align-items:center;gap:13px;padding:17px}.messenger-head b{display:block;color:var(--brand-ink);font-size:15px}.messenger-head small,.messenger-user small,.chat-person small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.messenger-mark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#4f46e5,#0891b2);box-shadow:0 8px 20px #4f46e533}.messenger-layout{display:grid;grid-template-columns:minmax(115px,.72fr) minmax(0,1.5fr);gap:12px;padding:12px}.messenger-users{min-width:0;border-left:1px solid var(--border);padding-left:9px}.messenger-user{width:100%;max-width:100%;min-height:54px;max-height:58px;display:flex;align-items:center;gap:7px;padding:6px 7px;border:0;border-radius:12px;background:transparent;color:var(--text);text-align:right;cursor:pointer;overflow:hidden}.messenger-user>.avatar{flex:0 0 38px;width:38px;height:38px}.messenger-user>.badge-inline{flex:0 0 22px}.messenger-user span{overflow:hidden}.messenger-user.active{background:var(--primary-soft)}.messenger-user span{min-width:0;flex:1}.messenger-user b{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.messenger-chat{min-width:0}.chat-person{display:flex;align-items:center;gap:9px;padding:4px 0 10px;border-bottom:1px solid var(--border)}.chat-person div:nth-child(2){flex:1;min-width:0}.chat-person b{font-size:12px}.chat-messages{height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px 2px}.chat-bubble{max-width:88%;padding:9px 12px;border-radius:14px;font-size:12px;line-height:1.8;overflow-wrap:anywhere}.chat-bubble small{display:block;font-size:9px;opacity:.65;margin-top:3px}.chat-bubble.mine{align-self:flex-start;background:var(--primary-soft);color:var(--text);border-bottom-right-radius:4px}.chat-bubble.theirs{align-self:flex-end;background:var(--surface-3);border-bottom-left-radius:4px}.chat-compose{display:flex;gap:7px}.chat-compose .input{flex:1;min-width:0}.chat-compose .btn{min-width:44px}.@media(max-width:520px){.messenger-layout{grid-template-columns:1fr}.messenger-users{border-left:0;border-bottom:1px solid var(--border);padding:0 0 8px;display:flex;gap:5px;overflow-x:auto}.messenger-users>.card-title{display:none}.messenger-user{width:148px;min-width:148px;max-width:148px;min-height:52px;max-height:52px;flex:0 0 148px}.chat-messages{height:42vh;min-height:220px}}
 
+
+/* Telegram-like messenger upgrade */
+.messenger-layout{grid-template-columns:minmax(150px,.62fr) minmax(0,1.8fr);gap:14px;padding:14px}
+.messenger-chat{display:flex;flex-direction:column;min-height:0}
+.chat-person{cursor:pointer;border-radius:15px;padding:8px 10px;background:var(--surface-2)}
+.chat-messages{height:min(58vh,560px);min-height:300px;padding:16px 8px;background:linear-gradient(180deg,var(--surface-2),var(--surface));border-radius:16px;margin:10px 0;scroll-behavior:smooth}
+.chat-bubble{position:relative;max-width:min(82%,480px);padding:10px 13px 8px;box-shadow:0 3px 12px rgba(20,20,60,.06);cursor:pointer;user-select:none}
+.chat-bubble.mine{align-self:flex-start;border-radius:16px 16px 5px 16px;background:linear-gradient(135deg,var(--primary-soft),var(--primary-soft-2))}
+.chat-bubble.theirs{align-self:flex-end;border-radius:16px 16px 16px 5px}
+.chat-bubble .chat-time{display:flex;gap:5px;align-items:center;justify-content:flex-end;font-size:9px;color:var(--muted);margin-top:5px}
+.chat-reactions{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.chat-reaction{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:2px 7px;font-size:12px;cursor:pointer}
+.chat-compose{align-items:center;gap:7px;position:relative}
+.chat-compose .input{border-radius:24px;padding:11px 15px}
+.chat-tool{width:43px;height:43px;flex:0 0 43px;border:1px solid var(--border);border-radius:50%;background:var(--surface-2);color:var(--primary-2);font-size:18px;cursor:pointer}
+.chat-tool.recording{background:var(--danger-soft);color:var(--danger);animation:pulseBadge 1s infinite}
+.chat-audio{width:min(100%,290px);height:38px;display:block}
+.profile-float-overlay{position:fixed;inset:0;z-index:220;background:rgba(7,8,25,.48);backdrop-filter:blur(7px);display:grid;place-items:center;padding:20px;animation:fadeIn .18s}
+.profile-float-card{width:min(92vw,360px);background:var(--surface);border:1px solid var(--border);border-radius:27px;padding:24px;text-align:center;box-shadow:var(--shadow-lg);position:relative;animation:cardIn .25s}
+.profile-float-card .avatar{width:104px!important;height:104px!important;margin:0 auto 12px;box-shadow:0 0 0 5px var(--primary-soft-2)}
+.profile-float-close{position:absolute;top:10px;left:10px}
+.profile-float-card h3{margin:8px 0 3px;color:var(--brand-ink)}
+.profile-float-card p{color:var(--muted);font-size:12px;margin:5px}
+.chat-hint{font-size:10px;color:var(--muted);text-align:center;margin:0 0 7px}
+@media(max-width:520px){.messenger-layout{grid-template-columns:1fr}.chat-messages{height:48vh;min-height:250px}.messenger-users{display:flex;gap:5px;overflow-x:auto}.chat-bubble{max-width:90%}}
+
 </style>
 
 <style id="avayar-graphic-refresh">
@@ -2593,6 +2619,10 @@ function renderPointsManager(page){
 }
 
 /* ================= MESSENGER ================= */
+
+let chatRecorder = null;
+let chatAudioChunks = [];
+let chatRecordingStream = null;
 function renderMessenger(){
   const page=document.getElementById('pageMessenger'); if(!page || !sessionUser) return;
   const others=Object.values(db.users).filter(u=>u.username!==sessionUser.username);
@@ -2600,13 +2630,60 @@ function renderMessenger(){
   window.activeChatUser=selected;
   const thread=(db.messages||[]).filter(m => (m.from===sessionUser.username && m.to===selected)||(m.from===selected && m.to===sessionUser.username)).sort((a,b)=>a.time-b.time);
   const target=db.users[selected];
-  page.innerHTML=`<div class="messenger-head card"><div class="messenger-mark"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5.5 4v-4.8A2.5 2.5 0 0 1 4 13.5z"/><path d="M8 8h8M8 11.5h5"/></svg></div><div><b>پیام‌رسان آوا یار</b><small>گفت‌وگوی مستقیم با اعضا</small></div></div>
-  <div class="card messenger-layout"><div class="messenger-users"><div class="card-title">اعضا</div>${others.map(u=>`<button class="messenger-user ${u.username===selected?'active':''}" onclick="selectChat('${esc(u.username)}')">${renderAvatar(u,38)}<span><b>${esc(u.displayName)}</b><small>@${esc(u.username)}</small></span>${u.badge && u.ownedBadges.includes(u.badge)?badgeHTML(u.badge,22):''}</button>`).join('')}</div>
-  <div class="messenger-chat">${target?`<div class="chat-person">${renderAvatar(target,40)}<div><b>${esc(target.displayName)}</b><small>@${esc(target.username)} ${target.role==='manager'?'• مدیر':'• دانش‌آموز'}</small></div>${target.badge && target.ownedBadges.includes(target.badge)?badgeHTML(target.badge,25):''}</div><div class="chat-messages" id="chatMessages">${thread.length?thread.map(m=>`<div class="chat-bubble ${m.from===sessionUser.username?'mine':'theirs'}"><div>${esc(m.text)}</div><small>${faDateTime(m.time)}</small></div>`).join(''):'<div class="empty-state">هنوز پیامی در این گفت‌وگو نیست.</div>'}</div><form class="chat-compose" onsubmit="sendChatMessage(event)"><input id="chatText" class="input" maxlength="1200" placeholder="پیامت را بنویس…" required><button class="btn btn-primary" type="submit" aria-label="ارسال"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 12 16-8-5 16-3-6-8-2zM12 14l8-10"/></svg></button></form>`:'<div class="empty-state">عضو دیگری برای گفت‌وگو وجود ندارد.</div>'}</div></div>`;
+  page.innerHTML=`<div class="messenger-head card"><div class="messenger-mark">✉</div><div><b>پیام‌رسان آوا یار</b><small>گفت‌وگوی سریع و امن اعضا</small></div></div>
+  <div class="card messenger-layout"><div class="messenger-users"><div class="card-title">گفت‌وگوها</div>${others.map(u=>`<button class="messenger-user ${u.username===selected?'active':''}" onclick="selectChat('${esc(u.username)}')">${renderAvatar(u,38)}<span><b>${esc(u.displayName)}</b><small>@${esc(u.username)}</small></span>${u.badge && u.ownedBadges.includes(u.badge)?badgeHTML(u.badge,22):''}</button>`).join('')}</div>
+  <div class="messenger-chat">${target?`<div class="chat-person" onclick="openChatProfile('${esc(target.username)}')" title="نمایش پروفایل">${renderAvatar(target,42)}<div><b>${esc(target.displayName)}</b><small>@${esc(target.username)} · ${target.role==='manager'?'مدیر':'دانش‌آموز'} · مشاهده پروفایل</small></div>${target.badge && target.ownedBadges.includes(target.badge)?badgeHTML(target.badge,25):''}</div>
+  <div class="chat-messages" id="chatMessages">${thread.length?thread.map(m=>`<div class="chat-bubble ${m.from===sessionUser.username?'mine':'theirs'}" ondblclick="openMessageReactions('${esc(m.id)}')" title="برای واکنش، دوبار کلیک کن">${m.text?`<div>${esc(m.text)}</div>`:''}${m.audio?`<audio class="chat-audio" controls preload="metadata" src="${m.audio}"></audio>`:''}<div class="chat-time">${faDateTime(m.time)} ${m.from===sessionUser.username?'✓':''}</div>${Array.isArray(m.reactions)&&m.reactions.length?`<div class="chat-reactions">${m.reactions.map(r=>`<button class="chat-reaction" onclick="event.stopPropagation();toggleChatReaction('${esc(m.id)}','${r.emoji}')">${r.emoji} ${faNum(r.users.length)}</button>`).join('')}</div>`:''}</div>`).join(''):'<div class="empty-state">هنوز پیامی در این گفت‌وگو نیست. اولین پیام را بفرست!</div>'}</div>
+  <p class="chat-hint">برای واکنش به هر پیام، روی آن دوبار کلیک کن.</p>
+  <form class="chat-compose" onsubmit="sendChatMessage(event)"><button class="chat-tool" type="button" id="chatVoiceBtn" onclick="toggleChatRecording()" title="ضبط و ارسال ویس">🎙</button><input id="chatText" class="input" maxlength="1200" placeholder="پیامت را بنویس…" autocomplete="off"><button class="btn btn-primary" type="submit" aria-label="ارسال">➤</button></form>`:'<div class="empty-state">عضو دیگری برای گفت‌وگو وجود ندارد.</div>'}</div></div>`;
   const box=document.getElementById('chatMessages'); if(box) box.scrollTop=box.scrollHeight;
 }
 function selectChat(username){window.activeChatUser=username;renderMessenger();}
-function sendChatMessage(e){e.preventDefault();const input=document.getElementById('chatText');const value=(input?.value||'').trim();const to=window.activeChatUser;if(!value||!to)return;if(!Array.isArray(db.messages))db.messages=[];db.messages.push({id:uid(),from:sessionUser.username,to,text:value,time:Date.now()});saveDB();renderMessenger();}
+function sendChatMessage(e){
+  e.preventDefault();const input=document.getElementById('chatText');const value=(input?.value||'').trim();const to=window.activeChatUser;
+  if(!value||!to)return;if(!Array.isArray(db.messages))db.messages=[];
+  db.messages.push({id:uid(),from:sessionUser.username,to,text:value,time:Date.now(),reactions:[]});
+  saveDB();renderMessenger();
+}
+function openMessageReactions(messageId){
+  const emojis=['❤️','😂','👍','👏','🔥','😍','😮','🙏'];
+  openModal('واکنش به پیام',`<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:12px">${emojis.map(e=>`<button class="btn" style="font-size:25px;padding:10px" onclick="toggleChatReaction('${esc(messageId)}','${e}');closeModal(true)">${e}</button>`).join('')}</div>`);
+}
+function toggleChatReaction(messageId,emoji){
+  const m=(db.messages||[]).find(x=>x.id===messageId);if(!m)return;
+  if(!Array.isArray(m.reactions))m.reactions=[];
+  let r=m.reactions.find(x=>x.emoji===emoji);if(!r){r={emoji,users:[]};m.reactions.push(r);}
+  if(!Array.isArray(r.users))r.users=[];
+  const i=r.users.indexOf(sessionUser.username);if(i>=0)r.users.splice(i,1);else r.users.push(sessionUser.username);
+  m.reactions=m.reactions.filter(x=>x.users.length);saveDB();renderMessenger();
+}
+function openChatProfile(username){
+  const u=db.users[username];if(!u)return;
+  const overlay=document.createElement('div');overlay.className='profile-float-overlay';overlay.id='chatProfileOverlay';
+  overlay.onclick=e=>{if(e.target===overlay)closeChatProfile();};
+  overlay.innerHTML=`<section class="profile-float-card" role="dialog" aria-modal="true"><button class="icon-btn profile-float-close" onclick="closeChatProfile()" aria-label="بستن">✕</button>${renderAvatar(u,104)}<h3>${esc(u.displayName)}</h3><p>@${esc(u.username)}</p><p>${u.role==='manager'?'مدیر سامانه':'دانش‌آموز آوا یار'}</p>${u.badge&&u.ownedBadges.includes(u.badge)?`<div style="margin:12px auto">${badgeHTML(u.badge,48)}</div>`:''}<button class="btn btn-primary btn-block" style="margin-top:14px" onclick="closeChatProfile()">بستن پروفایل</button></section>`;
+  document.body.appendChild(overlay);document.addEventListener('keydown',chatProfileEsc);
+}
+function chatProfileEsc(e){if(e.key==='Escape')closeChatProfile();}
+function closeChatProfile(){document.getElementById('chatProfileOverlay')?.remove();document.removeEventListener('keydown',chatProfileEsc);}
+async function toggleChatRecording(){
+  const btn=document.getElementById('chatVoiceBtn');
+  if(chatRecorder && chatRecorder.state==='recording'){chatRecorder.stop();if(btn){btn.classList.remove('recording');btn.textContent='🎙';}return;}
+  if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder){toast('مرورگر شما ضبط صدا را پشتیبانی نمی‌کند','error');return;}
+  try{
+    chatRecordingStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    chatAudioChunks=[];chatRecorder=new MediaRecorder(chatRecordingStream);
+    chatRecorder.ondataavailable=e=>{if(e.data&&e.data.size)chatAudioChunks.push(e.data);};
+    chatRecorder.onstop=async()=>{
+      try{
+        const blob=new Blob(chatAudioChunks,{type:chatRecorder.mimeType||'audio/webm'});
+        const reader=new FileReader();reader.onload=()=>{if(!Array.isArray(db.messages))db.messages=[];db.messages.push({id:uid(),from:sessionUser.username,to:window.activeChatUser,text:'',audio:reader.result,time:Date.now(),reactions:[]});saveDB();renderMessenger();};
+        reader.readAsDataURL(blob);
+      }finally{chatRecordingStream?.getTracks().forEach(t=>t.stop());chatRecordingStream=null;}
+    };
+    chatRecorder.start();if(btn){btn.classList.add('recording');btn.textContent='■';}toast('در حال ضبط ویس؛ برای ارسال دوباره دکمه را بزن','info');
+  }catch(err){toast('برای ارسال ویس، اجازه دسترسی به میکروفون را فعال کن','error');}
+}
 
 /* ================= ME / PROFILE ================= */
 function renderMe(){
