@@ -423,6 +423,7 @@ select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted)
 .q-builder-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;}
 .q-builder-head b{font-size:12.5px;color:var(--brand-ink);}
 .opt-label{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:6px;}
+.q-type-select{margin-bottom:10px}.essay-answer-box{width:100%;min-height:130px;resize:vertical;line-height:2}.essay-review-note{font-size:11px;color:var(--muted);margin:6px 0 0;line-height:1.8}
 .opt-builder-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
 .opt-builder-row input[type="radio"]{width:18px;height:18px;accent-color:var(--primary-2);flex-shrink:0;}
 .opt-builder-row .input{padding:9px 12px;font-size:13px;}
@@ -1487,16 +1488,25 @@ function addQuestionCard(){
       <button type="button" class="btn btn-sm btn-danger" onclick="removeQuestionCard(this)">حذف</button>
     </div>
     <div class="field">
+      <label>نوع سوال *</label>
+      <select class="input q-type-select" onchange="toggleBuilderQuestionType(this)">
+        <option value="choice">چهارگزینه‌ای</option>
+        <option value="essay">تشریحی</option>
+      </select>
+    </div>
+    <div class="field">
       <label>متن سوال *</label>
       <textarea class="input q-text" rows="2" placeholder="متن سوال را بنویسید..."></textarea>
     </div>
-    <label class="opt-label">گزینه‌ها (دکمه رادیویی کنار گزینه صحیح را انتخاب کنید) *</label>
-    ${[0,1,2,3].map(i => `
-      <div class="opt-builder-row">
-        <input type="radio" name="correct_${qid}" value="${i}" class="q-correct" ${i===0?'checked':''} title="پاسخ صحیح">
-        <input class="input q-opt" placeholder="گزینه ${faNum(i+1)}" maxlength="120">
-      </div>
-    `).join('')}
+    <div class="q-choice-fields">
+      <label class="opt-label">گزینه‌ها (دکمه رادیویی کنار گزینه صحیح را انتخاب کنید) *</label>
+      ${[0,1,2,3].map(i => `
+        <div class="opt-builder-row">
+          <input type="radio" name="correct_${qid}" value="${i}" class="q-correct" ${i===0?'checked':''} title="پاسخ صحیح">
+          <input class="input q-opt" placeholder="گزینه ${faNum(i+1)}" maxlength="120">
+        </div>
+      `).join('')}
+    </div>
     <div class="field" style="margin-top:10px">
       <label>سکه این سوال *</label>
       <div class="coin-input-box">
@@ -1509,6 +1519,12 @@ function addQuestionCard(){
   renumberQuestions();
   updateExamCoinTotal();
   try{ div.scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){}
+}
+function toggleBuilderQuestionType(select){
+  const card = select && select.closest('.q-builder-card');
+  if(!card) return;
+  const choiceFields = card.querySelector('.q-choice-fields');
+  if(choiceFields) choiceFields.classList.toggle('hidden', select.value === 'essay');
 }
 function removeQuestionCard(btn){
   const cards = document.querySelectorAll('#questionsBuilder .q-builder-card');
@@ -1543,21 +1559,26 @@ function saveExam(){
     const card = cards[i];
     const text = card.querySelector('.q-text').value.trim();
     if(!text){ toast(`متن سوال ${faNum(i+1)} خالی است`,'error'); return; }
-    const rawOpts = [...card.querySelectorAll('.q-opt')].map(inp => inp.value.trim());
-    const correctInput = card.querySelector('.q-correct:checked');
-    const correctRaw = correctInput ? parseInt(correctInput.value, 10) : 0;
-    if(!rawOpts[correctRaw]){ toast(`گزینه صحیح سوال ${faNum(i+1)} خالی است`,'error'); return; }
-    const opts = []; let newCorrect = -1;
-    rawOpts.forEach((o, idx) => {
-      if(o){
-        if(idx === correctRaw) newCorrect = opts.length;
-        opts.push(o);
-      }
-    });
-    if(opts.length < 2){ toast(`سوال ${faNum(i+1)} باید حداقل دو گزینه داشته باشد`,'error'); return; }
-    if(newCorrect < 0){ toast(`گزینه صحیح سوال ${faNum(i+1)} نامعتبر است`,'error'); return; }
+    const type = card.querySelector('.q-type-select')?.value || 'choice';
     const coins = Math.max(0, Math.min(999, parseInt(card.querySelector('.q-coins').value, 10) || 0));
-    questions.push({ id: uid(), text, options: opts, correctIndex: newCorrect, coins });
+    if(type === 'essay'){
+      questions.push({ id: uid(), type:'essay', text, options:[], correctIndex:null, coins });
+    } else {
+      const rawOpts = [...card.querySelectorAll('.q-opt')].map(inp => inp.value.trim());
+      const correctInput = card.querySelector('.q-correct:checked');
+      const correctRaw = correctInput ? parseInt(correctInput.value, 10) : 0;
+      if(!rawOpts[correctRaw]){ toast(`گزینه صحیح سوال ${faNum(i+1)} خالی است`,'error'); return; }
+      const opts = []; let newCorrect = -1;
+      rawOpts.forEach((o, idx) => {
+        if(o){
+          if(idx === correctRaw) newCorrect = opts.length;
+          opts.push(o);
+        }
+      });
+      if(opts.length < 2){ toast(`سوال ${faNum(i+1)} باید حداقل دو گزینه داشته باشد`,'error'); return; }
+      if(newCorrect < 0){ toast(`گزینه صحیح سوال ${faNum(i+1)} نامعتبر است`,'error'); return; }
+      questions.push({ id: uid(), type:'choice', text, options: opts, correctIndex: newCorrect, coins });
+    }
   }
   const exam = {
     id: uid(), title, desc, timeLimit, createdBy: sessionUser.username, createdAt: Date.now(), questions
@@ -1578,7 +1599,7 @@ function previewExam(id){
         <span class="coin-pill">${coinSVG(14,false)} +${faNum(q.coins)} سکه</span>
       </div>
       <div class="preview-q-text">${esc(q.text)}</div>
-      ${q.options.map((o, oi) => `<div class="preview-opt ${oi === q.correctIndex ? 'correct' : ''}">${['الف','ب','ج','د','هـ'][oi] || faNum(oi+1)}) ${esc(o)} ${oi === q.correctIndex ? '' : ''}</div>`).join('')}
+      ${q.type === 'essay' ? '<div class="preview-opt">نوع پاسخ: تشریحی و متنی</div>' : (q.options || []).map((o, oi) => `<div class="preview-opt ${oi === q.correctIndex ? 'correct' : ''}">${['الف','ب','ج','د','هـ'][oi] || faNum(oi+1)}) ${esc(o)} ${oi === q.correctIndex ? '' : ''}</div>`).join('')}
     </div>
   `).join('');
   openModal('سوالات آزمون: ' + esc(ex.title), `
@@ -1640,7 +1661,7 @@ function openGrading(subId){
   const ex = db.exams.find(e => e.id === sub.examId);
   if(!ex){ toast('آزمون مربوطه حذف شده است','error'); return; }
   const stu = db.users[sub.studentUsername] || { displayName: sub.studentUsername, avatar: 'av:1', username: sub.studentUsername };
-  const statuses = ex.questions.map((q, i) => sub.answers[i] === q.correctIndex);
+  const statuses = ex.questions.map((q, i) => q.type === 'essay' ? false : sub.answers[i] === q.correctIndex);
   gradingState = {
     subId, examId: ex.id, statuses,
     studentUsername: sub.studentUsername,
@@ -1669,11 +1690,17 @@ function openGrading(subId){
             <span class="coin-pill">${coinSVG(14,false)} +${faNum(q.coins)} سکه</span>
           </div>
           <div class="grade-q-text">${esc(q.text)}</div>
-          <div class="grade-ans-grid">
-            <div><span class="muted">پاسخ دانش‌آموز:</span> <b class="${hasAns && ansIdx === q.correctIndex ? 'ans-ok' : 'ans-bad'}">${hasAns ? esc(q.options[ansIdx]) : 'بدون پاسخ'}</b></div>
-            <div><span class="muted">پاسخ صحیح:</span> <b class="ans-ok">${esc(q.options[q.correctIndex] || '—')}</b></div>
-          </div>
-          <button type="button" class="grade-toggle ${correct ? 'ok' : 'bad'}" data-qi="${i}" onclick="toggleGrade(${i})">${correct ? ' صحیح (برای تغییر کلیک کن)' : ' غلط (برای تغییر کلیک کن)'}</button>
+          ${q.type === 'essay' ? `
+            <div class="grade-q-text"><b>پاسخ تشریحی دانش‌آموز:</b></div>
+            <div class="preview-opt" style="white-space:pre-wrap;line-height:2">${esc(typeof sub.answers[i] === 'string' && sub.answers[i].trim() ? sub.answers[i] : 'بدون پاسخ')}</div>
+            <p class="essay-review-note">پاسخ را بررسی کنید و در صورت قابل‌قبول بودن، گزینه زیر را انتخاب کنید.</p>
+          ` : `
+            <div class="grade-ans-grid">
+              <div><span class="muted">پاسخ دانش‌آموز:</span> <b class="${hasAns && ansIdx === q.correctIndex ? 'ans-ok' : 'ans-bad'}">${hasAns ? esc(q.options[ansIdx]) : 'بدون پاسخ'}</b></div>
+              <div><span class="muted">پاسخ صحیح:</span> <b class="ans-ok">${esc(q.options[q.correctIndex] || '—')}</b></div>
+            </div>
+          `}
+          <button type="button" class="grade-toggle ${correct ? 'ok' : 'bad'}" data-qi="${i}" onclick="toggleGrade(${i})">${correct ? (q.type === 'essay' ? 'قابل قبول (برای تغییر کلیک کن)' : 'صحیح (برای تغییر کلیک کن)') : (q.type === 'essay' ? 'نیازمند اصلاح / نمره صفر (برای تغییر کلیک کن)' : 'غلط (برای تغییر کلیک کن)')}</button>
         </div>`;
       }).join('')}
     </div>
@@ -1701,7 +1728,9 @@ function toggleGrade(i){
   if(btn){
     btn.classList.toggle('ok', gradingState.statuses[i]);
     btn.classList.toggle('bad', !gradingState.statuses[i]);
-    btn.textContent = gradingState.statuses[i] ? ' صحیح (برای تغییر کلیک کن)' : ' غلط (برای تغییر کلیک کن)';
+    const ex = db.exams.find(e => e.id === gradingState.examId);
+    const isEssay = ex && ex.questions[i] && ex.questions[i].type === 'essay';
+    btn.textContent = gradingState.statuses[i] ? (isEssay ? 'قابل قبول (برای تغییر کلیک کن)' : 'صحیح (برای تغییر کلیک کن)') : (isEssay ? 'نیازمند اصلاح / نمره صفر (برای تغییر کلیک کن)' : 'غلط (برای تغییر کلیک کن)');
   }
   const d = calcGradingDefaults();
   const cc = document.getElementById('gradeCorrectCount');
@@ -1868,7 +1897,7 @@ function renderExamQuestion(){
   const body = document.getElementById('examBody');
   if(!body) return;
   const letters = ['الف','ب','ج','د','هـ','و'];
-  const unanswered = activeExam.answers.filter(a => a == null).length;
+  const unanswered = activeExam.answers.filter(a => a == null || (typeof a === 'string' && !a.trim())).length;
   body.innerHTML = `
     <div class="q-strip" id="qStrip">
       ${ex.questions.map((_, i) => `<button type="button" class="q-dot ${i === idx ? 'current' : ''} ${activeExam.answers[i] != null ? 'answered' : ''}" onclick="jumpQuestion(${i})">${faNum(i+1)}</button>`).join('')}
@@ -1879,14 +1908,21 @@ function renderExamQuestion(){
         <span class="coin-pill">${coinSVG(18,false)} +${faNum(q.coins)} سکه</span>
       </div>
       <div class="exam-q-text">${esc(q.text)}</div>
-      <div class="exam-options">
-        ${q.options.map((opt, oi) => `
-          <button type="button" class="exam-opt ${ans === oi ? 'selected' : ''}" onclick="selectAnswer(${oi})">
-            <span class="opt-letter">${letters[oi] || faNum(oi+1)}</span>
-            <span class="opt-text">${esc(opt)}</span>
-          </button>
-        `).join('')}
-      </div>
+      ${q.type === 'essay' ? `
+        <div class="field">
+          <label>پاسخ تشریحی خود را بنویسید</label>
+          <textarea class="input essay-answer-box" id="essayAnswerInput" placeholder="پاسخ خود را با توضیحات کامل وارد کنید..." oninput="setEssayAnswer(this.value)">${esc(typeof ans === 'string' ? ans : '')}</textarea>
+        </div>
+      ` : `
+        <div class="exam-options">
+          ${(q.options || []).map((opt, oi) => `
+            <button type="button" class="exam-opt ${ans === oi ? 'selected' : ''}" onclick="selectAnswer(${oi})">
+              <span class="opt-letter">${letters[oi] || faNum(oi+1)}</span>
+              <span class="opt-text">${esc(opt)}</span>
+            </button>
+          `).join('')}
+        </div>
+      `}
     </div>
     <button type="button" class="btn btn-success btn-block exam-submit-btn" id="examSubmitBtn" onclick="confirmSubmitExam()">ثبت نهایی پاسخ‌ها${unanswered ? ` (${faNum(unanswered)} بی‌پاسخ)` : ''}</button>
     <div class="exam-nav-row">
@@ -1899,6 +1935,21 @@ function renderExamQuestion(){
   const fill = document.getElementById('examProgressFill');
   if(fill) fill.style.width = `${((idx+1) / ex.questions.length) * 100}%`;
   body.scrollTop = 0;
+}
+function setEssayAnswer(value){
+  if(!activeExam) return;
+  activeExam.answers[activeExam.currentIndex] = String(value || '');
+  persistActiveExam();
+  const strip = document.getElementById('qStrip');
+  if(strip){
+    const dot = strip.children[activeExam.currentIndex];
+    if(dot) dot.classList.toggle('answered', !!String(value || '').trim());
+  }
+  const submit = document.getElementById('examSubmitBtn');
+  if(submit){
+    const unanswered = activeExam.answers.filter(a => a == null || (typeof a === 'string' && !a.trim())).length;
+    submit.textContent = `ثبت نهایی پاسخ‌ها${unanswered ? ` (${faNum(unanswered)} بی‌پاسخ)` : ''}`;
+  }
 }
 function selectAnswer(oi){
   if(!activeExam) return;
@@ -1930,7 +1981,7 @@ function confirmSubmitExam(){
     submitExam(false);
     return;
   }
-  const unanswered = activeExam.answers.filter(a => a == null).length;
+  const unanswered = activeExam.answers.filter(a => a == null || (typeof a === 'string' && !a.trim())).length;
   btn.dataset.confirm = '1';
   btn.classList.add('confirming');
   btn.textContent = unanswered > 0
