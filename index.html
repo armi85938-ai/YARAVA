@@ -683,18 +683,31 @@ select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted)
 @media(max-width:520px){.messenger-layout{grid-template-columns:1fr}.chat-messages{height:48vh;min-height:250px}.messenger-users{display:flex;gap:5px;overflow-x:auto}.chat-bubble{max-width:90%}}
 
 
-/* Voice player polish + iOS-style emoji rendering */
-.voice-message{width:min(100%,310px);min-width:220px;padding:10px 12px 8px;border:1px solid color-mix(in srgb,var(--primary) 16%,var(--border));border-radius:16px;background:linear-gradient(145deg,var(--surface),var(--surface-2));box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
-.voice-top{display:flex;align-items:center;gap:10px;margin-bottom:7px}
-.voice-symbol{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;font-size:17px;box-shadow:0 3px 9px color-mix(in srgb,var(--primary) 25%,transparent)}
-.voice-eq{height:32px;flex:1;display:flex;align-items:center;justify-content:center;gap:3px;overflow:hidden}
-.voice-eq i{display:block;width:3px;height:var(--bar);max-height:28px;border-radius:5px;background:linear-gradient(180deg,var(--primary-2),var(--primary));opacity:.78;transform-origin:center;animation:voiceWave 1.05s ease-in-out infinite alternate;animation-delay:var(--delay)}
-.voice-label{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap}
-@keyframes voiceWave{from{transform:scaleY(.34);opacity:.48}to{transform:scaleY(1);opacity:1}}
-.chat-audio{width:100%;height:34px;display:block;accent-color:var(--primary)}
-.ios-emoji{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif!important;font-variant-emoji:emoji;line-height:1.25}
-.chat-reaction{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:14px;padding:3px 8px;box-shadow:0 1px 3px rgba(20,20,60,.07)}
-@media(prefers-reduced-motion:reduce){.voice-eq i{animation:none}}
+/* Premium voice card: equalizer moves only while audio is playing */
+.voice-message{width:min(100%,340px);min-width:230px;padding:13px 14px 11px;border:1px solid color-mix(in srgb,var(--primary) 20%,var(--border));border-radius:21px;background:linear-gradient(145deg,var(--surface),var(--surface-2));box-shadow:0 9px 25px rgba(35,30,90,.09),inset 0 1px 0 rgba(255,255,255,.72);overflow:hidden}
+.voice-main{display:flex;align-items:center;gap:12px}
+.voice-play{width:43px;height:43px;flex:0 0 43px;border:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,var(--primary),var(--primary-2));color:#fff;font-size:18px;cursor:pointer;box-shadow:0 5px 14px color-mix(in srgb,var(--primary) 30%,transparent);transition:transform .18s,box-shadow .18s}
+.voice-play:active{transform:scale(.93)}
+.voice-visual{flex:1;min-width:0}
+.voice-eq{height:43px;display:flex;align-items:center;justify-content:space-between;gap:3px;overflow:hidden;padding:0 1px}
+.voice-eq i{display:block;width:4px;flex:1;max-width:5px;height:var(--bar);max-height:35px;border-radius:8px;background:linear-gradient(180deg,var(--primary-2),var(--primary));opacity:.42;transform:scaleY(.28);transform-origin:center;transition:opacity .2s,transform .2s}
+.voice-message.is-playing .voice-eq i{opacity:.95;animation:voiceWave .62s ease-in-out infinite alternate;animation-delay:var(--delay)}
+@keyframes voiceWave{0%{transform:scaleY(.22)}100%{transform:scaleY(1)}}
+.voice-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;color:var(--muted);font-size:10px;font-weight:650}
+.voice-title{display:flex;align-items:center;gap:5px;white-space:nowrap}.voice-title:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--primary);opacity:.65}
+.voice-time{font-variant-numeric:tabular-nums;direction:ltr;white-space:nowrap}
+.voice-track{height:4px;margin-top:8px;border-radius:9px;background:color-mix(in srgb,var(--primary) 12%,var(--border));overflow:hidden;cursor:pointer}
+.voice-progress{height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--primary-2),var(--primary));transition:width .12s linear}
+.voice-audio{display:none}
+.ios-emoji{font-family:"Apple Color Emoji",-apple-system,BlinkMacSystemFont,"Segoe UI Emoji","Noto Color Emoji",sans-serif!important;font-variant-emoji:emoji;line-height:1.2}
+.chat-reactions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chat-reaction{min-width:39px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid rgba(130,130,160,.17);background:color-mix(in srgb,var(--surface) 88%,white);border-radius:18px;padding:4px 9px;font-family:"Apple Color Emoji",-apple-system,BlinkMacSystemFont,"Segoe UI Emoji","Noto Color Emoji",sans-serif!important;font-size:19px;line-height:1;box-shadow:0 3px 10px rgba(25,25,55,.09),inset 0 1px 0 rgba(255,255,255,.85);cursor:pointer;transition:transform .16s,background .16s}
+.chat-reaction:active{transform:scale(.91)}
+.chat-reaction .reaction-count{font:600 10px/1 system-ui,sans-serif;color:var(--muted)}
+.ios-reaction-picker{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;padding:15px 10px}
+.ios-reaction-picker .ios-reaction-choice{width:51px;height:51px;border:1px solid rgba(130,130,160,.16);border-radius:17px;background:linear-gradient(145deg,#fff,#f1f2f8);box-shadow:0 5px 15px rgba(30,30,60,.10),inset 0 1px 0 #fff;font-size:29px;display:grid;place-items:center;cursor:pointer;transition:transform .16s}
+.ios-reaction-picker .ios-reaction-choice:active{transform:scale(.88)}
+@media(prefers-reduced-motion:reduce){.voice-message.is-playing .voice-eq i{animation:none;transform:scaleY(.7)}}
 
 </style>
 
@@ -2647,11 +2660,17 @@ function renderMessenger(){
   page.innerHTML=`<div class="messenger-head card"><div class="messenger-mark">✉</div><div><b>پیام‌رسان آوا یار</b><small>گفت‌وگوی سریع و امن اعضا</small></div></div>
   <div class="card messenger-layout"><div class="messenger-users"><div class="card-title">گفت‌وگوها</div>${others.map(u=>`<button class="messenger-user ${u.username===selected?'active':''}" onclick="selectChat('${esc(u.username)}')">${renderAvatar(u,38)}<span><b>${esc(u.displayName)}</b><small>@${esc(u.username)}</small></span>${u.badge && u.ownedBadges.includes(u.badge)?badgeHTML(u.badge,22):''}</button>`).join('')}</div>
   <div class="messenger-chat">${target?`<div class="chat-person" onclick="openChatProfile('${esc(target.username)}')" title="نمایش پروفایل">${renderAvatar(target,42)}<div><b>${esc(target.displayName)}</b><small>@${esc(target.username)} · ${target.role==='manager'?'مدیر':'دانش‌آموز'} · مشاهده پروفایل</small></div>${target.badge && target.ownedBadges.includes(target.badge)?badgeHTML(target.badge,25):''}</div>
-  <div class="chat-messages" id="chatMessages">${thread.length?thread.map(m=>`<div class="chat-bubble ${m.from===sessionUser.username?'mine':'theirs'}" ondblclick="openMessageReactions('${esc(m.id)}')" title="برای واکنش، دوبار کلیک کن">${m.text?`<div>${esc(m.text)}</div>`:''}${m.audio?`<div class="voice-message"><div class="voice-top"><span class="voice-symbol">♫</span><div class="voice-eq" aria-hidden="true">${[13,22,17,28,15,24,11,20,29,16,23,12,26,18,14,25,19,10,22,15,27,17,12,21].map((h,i)=>`<i style="--bar:${h}px;--delay:${(i%7)*.11}s"></i>`).join('')}</div><span class="voice-label">پیام صوتی</span></div><audio class="chat-audio" controls preload="metadata" src="${m.audio}"></audio></div>`:''}<div class="chat-time">${faDateTime(m.time)} ${m.from===sessionUser.username?'✓':''}</div>${Array.isArray(m.reactions)&&m.reactions.length?`<div class="chat-reactions">${m.reactions.map(r=>`<button class="chat-reaction ios-emoji" onclick="event.stopPropagation();toggleChatReaction('${esc(m.id)}','${r.emoji}')">${r.emoji} ${faNum(r.users.length)}</button>`).join('')}</div>`:''}</div>`).join(''):'<div class="empty-state">هنوز پیامی در این گفت‌وگو نیست. اولین پیام را بفرست!</div>'}</div>
+  <div class="chat-messages" id="chatMessages">${thread.length?thread.map(m=>`<div class="chat-bubble ${m.from===sessionUser.username?'mine':'theirs'}" ondblclick="openMessageReactions('${esc(m.id)}')" title="برای واکنش، دوبار کلیک کن">${m.text?`<div>${esc(m.text)}</div>`:''}${m.audio?`<div class="voice-message" id="voice-${esc(m.id)}"><div class="voice-main"><button class="voice-play" type="button" aria-label="پخش ویس" onclick="toggleVoicePlayback('${esc(m.id)}')">▶</button><div class="voice-visual"><div class="voice-eq" aria-hidden="true">${[8,17,25,13,30,19,11,27,15,22,9,31,18,12,26,16,29,10,21,14,28,18,11,24,15,30,9,20].map((h,i)=>`<i style="--bar:${h}px;--delay:${(i%9)*.075}s"></i>`).join('')}</div></div></div><div class="voice-track" onclick="seekVoice(event,'${esc(m.id)}')"><div class="voice-progress"></div></div><div class="voice-meta"><span class="voice-title">پیام صوتی</span><span class="voice-time">0:00 / 0:00</span></div><audio class="voice-audio" preload="metadata" src="${m.audio}" onloadedmetadata="updateVoiceUI('${esc(m.id)}')" ontimeupdate="updateVoiceUI('${esc(m.id)}')" onplay="voicePlaybackState('${esc(m.id)}',true)" onpause="voicePlaybackState('${esc(m.id)}',false)" onended="voicePlaybackState('${esc(m.id)}',false,true)"></audio></div>`:''}<div class="chat-time">${faDateTime(m.time)} ${m.from===sessionUser.username?'✓':''}</div>${Array.isArray(m.reactions)&&m.reactions.length?`<div class="chat-reactions">${m.reactions.map(r=>`<button class="chat-reaction ios-emoji" onclick="event.stopPropagation();toggleChatReaction('${esc(m.id)}','${r.emoji}')">${r.emoji}<span class=\"reaction-count\">${faNum(r.users.length)}</span></button>`).join('')}</div>`:''}</div>`).join(''):'<div class="empty-state">هنوز پیامی در این گفت‌وگو نیست. اولین پیام را بفرست!</div>'}</div>
   <p class="chat-hint">برای واکنش به هر پیام، روی آن دوبار کلیک کن.</p>
   <form class="chat-compose" onsubmit="sendChatMessage(event)"><button class="chat-tool" type="button" id="chatVoiceBtn" onclick="toggleChatRecording()" title="ضبط و ارسال ویس">🎙</button><input id="chatText" class="input" maxlength="1200" placeholder="پیامت را بنویس…" autocomplete="off"><button class="btn btn-primary" type="submit" aria-label="ارسال">➤</button></form>`:'<div class="empty-state">عضو دیگری برای گفت‌وگو وجود ندارد.</div>'}</div></div>`;
   const box=document.getElementById('chatMessages'); if(box) box.scrollTop=box.scrollHeight;
 }
+function voiceAudioElement(messageId){return document.querySelector(`#voice-${CSS.escape(messageId)} .voice-audio`);}
+function voiceClock(seconds){if(!Number.isFinite(seconds)||seconds<0)return '0:00';const m=Math.floor(seconds/60),s=Math.floor(seconds%60);return `${m}:${String(s).padStart(2,'0')}`;}
+function updateVoiceUI(messageId){const card=document.getElementById(`voice-${messageId}`);const audio=card?.querySelector('.voice-audio');if(!card||!audio)return;const progress=card.querySelector('.voice-progress');const time=card.querySelector('.voice-time');const duration=Number.isFinite(audio.duration)?audio.duration:0;const current=audio.currentTime||0;if(progress)progress.style.width=(duration?Math.min(100,current/duration*100):0)+'%';if(time)time.textContent=`${voiceClock(current)} / ${voiceClock(duration)}`;}
+function voicePlaybackState(messageId,playing,ended=false){const card=document.getElementById(`voice-${messageId}`);if(!card)return;card.classList.toggle('is-playing',playing);const button=card.querySelector('.voice-play');if(button){button.textContent=playing?'Ⅱ':'▶';button.setAttribute('aria-label',playing?'مکث ویس':'پخش ویس');}if(ended)updateVoiceUI(messageId);}
+function toggleVoicePlayback(messageId){const audio=voiceAudioElement(messageId);if(!audio)return;if(audio.paused){document.querySelectorAll('.voice-audio').forEach(other=>{if(other!==audio&&!other.paused)other.pause();});audio.play().catch(()=>toast('پخش ویس انجام نشد','error'));}else audio.pause();}
+function seekVoice(event,messageId){const card=document.getElementById(`voice-${messageId}`);const audio=card?.querySelector('.voice-audio');const track=card?.querySelector('.voice-track');if(!audio||!track||!Number.isFinite(audio.duration))return;const rect=track.getBoundingClientRect();const ratio=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));audio.currentTime=ratio*audio.duration;updateVoiceUI(messageId);}
 function selectChat(username){window.activeChatUser=username;renderMessenger();}
 function sendChatMessage(e){
   e.preventDefault();const input=document.getElementById('chatText');const value=(input?.value||'').trim();const to=window.activeChatUser;
@@ -2661,7 +2680,7 @@ function sendChatMessage(e){
 }
 function openMessageReactions(messageId){
   const emojis=['❤️','😂','👍','👏','🔥','😍','😮','🙏'];
-  openModal('واکنش به پیام',`<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:12px">${emojis.map(e=>`<button class="btn ios-emoji" style="font-size:27px;padding:10px" onclick="toggleChatReaction('${esc(messageId)}','${e}');closeModal(true)">${e}</button>`).join('')}</div>`);
+  openModal('واکنش به پیام',`<div class="ios-reaction-picker">${emojis.map(e=>`<button class="ios-reaction-choice ios-emoji" type="button" onclick="toggleChatReaction('${esc(messageId)}','${e}');closeModal(true)">${e}</button>`).join('')}</div>`);
 }
 function toggleChatReaction(messageId,emoji){
   const m=(db.messages||[]).find(x=>x.id===messageId);if(!m)return;
