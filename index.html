@@ -341,6 +341,9 @@ select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted)
 .coin-pill{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#fff7d6,#ffe9a8);color:#92400e;font-weight:800;font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid #fcd34d;}
 :root[data-theme="dark"] .coin-pill{background:linear-gradient(135deg,#3b2f0b,#57410a);color:#fde68a;border-color:#a16207;}
 
+/* custom exam delete confirmation */
+.confirm-delete-exam{text-align:center;padding:8px 2px 2px;}
+.confirm-delete-icon{width:58px;height:58px;border-radius:19px;margin:0 auto 13px;display:grid;place-items:center;color:#dc2626;background:rgba(220,38,38,.10);border:1px solid rgba(220,38,38,.18);}
 /* exam cards */
 .exam-card{padding:14px;}
 .exam-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
@@ -753,14 +756,7 @@ select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted)
         <div id="loginError" class="login-error hidden"></div>
         <button type="submit" class="btn btn-primary btn-block login-btn">ورود به آوا یار</button>
       </form>
-      <div class="demo-accounts">
-        <div class="demo-title">ورود سریع با حساب‌های پیش‌فرض:</div>
-        <div class="demo-chips">
-          <button type="button" class="demo-chip" onclick="fillLogin('AVA','1010')">مدیر: AVA / 1010</button>
-          <button type="button" class="demo-chip" onclick="fillLogin('ARMIN','0101')">آرمین: ARMIN / 0101</button>
-          <button type="button" class="demo-chip" onclick="fillLogin('ATRIN','1710')">آترین: ATRIN / 1710</button>
-        </div>
-      </div>
+
     </div>
     <div class="login-footer">آوا یار • طراحی زیبا برای یادگیری بهتر</div>
   </section>
@@ -1252,12 +1248,6 @@ function togglePass(id, btn){
   el.type = el.type === 'password' ? 'text' : 'password';
   btn.textContent = el.type === 'password' ? '' : '';
 }
-function fillLogin(u, p){
-  document.getElementById('loginUser').value = u;
-  document.getElementById('loginPass').value = p;
-  document.getElementById('loginError').classList.add('hidden');
-  document.getElementById('loginPass').focus();
-}
 function showLoginError(msg){
   const el = document.getElementById('loginError');
   el.textContent = msg;
@@ -1593,13 +1583,30 @@ function previewExam(id){
   `);
 }
 function deleteExam(id){
-  const ex = db.exams.find(e => e.id === id);
-  if(!ex) return;
-  if(!confirm(`آزمون «${ex.title}» حذف شود؟ نمرات مرتبط نیز حذف می‌شوند.`)) return;
-  db.exams = db.exams.filter(e => e.id !== id);
-  db.submissions = db.submissions.filter(s => s.examId !== id);
+  if(!sessionUser || sessionUser.role !== 'manager') return;
+  const ex = db.exams.find(e => String(e.id) === String(id));
+  if(!ex){ toast('آزمون یافت نشد','error'); return; }
+  openModal('حذف آزمون', `
+    <div class="confirm-delete-exam">
+      <div class="confirm-delete-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></div>
+      <div style="font-weight:850;font-size:15px;margin-bottom:6px">آزمون «${esc(ex.title)}» حذف شود؟</div>
+      <p class="hint-text" style="line-height:1.9;margin:0 0 16px">با حذف آزمون، تمام پاسخ‌برگ‌ها و نمرات مرتبط با آن نیز حذف می‌شوند. این کار قابل بازگشت نیست.</p>
+      <div class="row-2">
+        <button type="button" class="btn" onclick="closeModal(true)">انصراف</button>
+        <button type="button" class="btn btn-danger" onclick="confirmDeleteExam('${String(ex.id)}')">بله، حذف شود</button>
+      </div>
+    </div>
+  `);
+}
+function confirmDeleteExam(id){
+  if(!sessionUser || sessionUser.role !== 'manager') return;
+  const ex = db.exams.find(e => String(e.id) === String(id));
+  if(!ex){ closeModal(true); toast('آزمون یافت نشد','error'); return; }
+  db.exams = db.exams.filter(e => String(e.id) !== String(id));
+  db.submissions = db.submissions.filter(s => String(s.examId) !== String(id));
   saveDB();
-  toast('آزمون حذف شد','info');
+  closeModal(true);
+  toast('آزمون و پاسخ‌برگ‌های مرتبط حذف شدند','success');
   renderAll();
 }
 
