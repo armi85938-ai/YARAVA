@@ -879,7 +879,10 @@ async function pullCloudState(){
       method:'GET', headers:cloudHeaders(), cache:'no-store', signal:controller.signal
     });
   } finally { clearTimeout(timeout); }
-  if(!response.ok) throw new Error('Supabase read ' + response.status);
+  if(!response.ok){
+    const detail=(await response.text()).slice(0,500);
+    throw new Error('Supabase read HTTP '+response.status+': '+detail);
+  }
   const rows = await response.json();
   return rows.length && rows[0].payload && Object.keys(rows[0].payload).length ? rows[0].payload : null;
 }
@@ -897,12 +900,18 @@ function pushCloudState(snapshot){
         signal:controller.signal
       });
     } finally { clearTimeout(timeout); }
-    if(!response.ok) throw new Error('Supabase write ' + response.status);
+    if(!response.ok){
+      const detail=(await response.text()).slice(0,500);
+      throw new Error('Supabase write HTTP '+response.status+': '+detail);
+    }
     cloudErrorShown = false;
     return true;
   }).catch(error => {
     console.error('Cloud save failed:',error);
-    if(!cloudErrorShown){ cloudErrorShown=true; if(typeof toast==='function') toast('ذخیره ابری انجام نشد؛ اتصال دیتابیس را بررسی کن','error'); }
+    if(!cloudErrorShown){
+      cloudErrorShown=true;
+      if(typeof toast==='function') toast('خطای فضای ابری: '+String(error?.message||error).slice(0,180),'error');
+    }
     return false;
   }).finally(() => {
     cloudPendingWrites = Math.max(0, cloudPendingWrites - 1);
@@ -1220,25 +1229,37 @@ function mergeRecordsById(primary, secondary, kind){
 async function loadDB(){
   let localData=null, remoteData=null;
   try{ const raw=localStorage.getItem(DB_KEY); if(raw) localData=JSON.parse(raw); }catch(e){ console.warn('Local DB read failed:',e); }
-  try{ remoteData=await pullCloudState(); cloudReady=true; }
-  catch(error){ console.error('Supabase load failed:',error); cloudReady=false; }
+  try{ remoteData=await pullCloudState(); cloudReady=true; cloudErrorShown=false; }
+  catch(error){
+    console.error('Supabase load failed:',error); cloudReady=false;
+    if(typeof toast==='function') toast('اتصال فضای ابری برقرار نشد: '+String(error?.message||error).slice(0,160),'error');
+  }
   const liveData=db;
   db=remoteData || localData || liveData || seedDB();
   if(liveData && remoteData){
-    // Keep any locally available activity while reconciling with the cloud snapshot.
+    // Keep locally available activity while reconciling with the cloud snapshot.
     db.messages=mergeRecordsById(remoteData.messages,liveData.messages,'message');
     db.submissions=mergeRecordsById(remoteData.submissions,liveData.submissions,'submission');
     db.notifications=mergeRecordsById(remoteData.notifications,liveData.notifications,'notification');
+    db.coinTransfers=mergeRecordsById(remoteData.coinTransfers,liveData.coinTransfers,'coinTransfer');
   }
   if(!db || typeof db!=='object') db=seedDB();
   ['users','exams','submissions','notifications','giftCodes','messages','coinTransfers'].forEach(k=>{ if(!db[k]) db[k]=(k==='users')?{}:[]; });
   // پاسخ‌برگ‌های محلیِ ارسال‌شده را با نسخه ابری ادغام می‌کنیم تا دیتای قدیمی ابری حذفشان نکند.
   let repairedCloud=false;
   if(localData && remoteData){
-    const before=JSON.stringify({submissions:db.submissions,notifications:db.notifications});
+    const before=JSON.stringify({submissions:db.submissions,notifications:db.notifications,coinTransfers:db.coinTransfers});
     db.submissions=mergeRecordsById(remoteData.submissions,localData.submissions,'submission');
     db.notifications=mergeRecordsById(remoteData.notifications,localData.notifications,'notification');
-    repairedCloud=before!==JSON.stringify({submissions:db.submissions,notifications:db.notifications});
+    db.coinTransfers=mergeRecordsById(remoteData.coinTransfers,localData.coinTransfers,'coinTransfer');
+    // If a local bank transfer has not reached the cloud yet, retain its local balance.
+    const remoteTransferIds=new Set((remoteData.coinTransfers||[]).map(t=>String(t.id)));
+    const pendingTransfers=(localData.coinTransfers||[]).filter(t=>t && !remoteTransferIds.has(String(t.id)));
+    pendingTransfers.forEach(t=>{
+      const localStudent=localData.users && localData.users[t.studentUsername];
+      if(localStudent && db.users[t.studentUsername]) db.users[t.studentUsername].coins=Number(localStudent.coins)||0;
+    });
+    repairedCloud=before!==JSON.stringify({submissions:db.submissions,notifications:db.notifications,coinTransfers:db.coinTransfers}) || pendingTransfers.length>0;
   }
   const defaults=seedDB();
   Object.values(defaults.users).forEach(u=>{ if(!db.users[u.username]) db.users[u.username]=u; });
@@ -3003,18 +3024,29 @@ async function boot(){
   const cloudLoad=loadDB();
   await Promise.race([cloudLoad,new Promise(resolve=>setTimeout(resolve,6800))]);
   document.getElementById('avatarFileInput').addEventListener('change', handleAvatarFile);
-  document.getElementById('avatarFileInput').addEventListener('change', handleAvatarFile);
   // همگام‌سازی کاربران، پیام‌ها و پاسخ‌برگ‌ها؛ ادغام بر اساس شناسه مانع حذف پاسخ محلی می‌شود.
   setInterval(async () => {
     if(!cloudReady || !sessionUser || cloudPendingWrites > 0) return;
     try{
       const remote=await pullCloudState();
       if(!remote) return;
-      let usersChanged=false, messagesChanged=false, submissionsChanged=false, notificationsChanged=false;
+      let usersChanged=false, messagesChanged=false, submissionsChanged=false, notificationsChanged=false, transfersChanged=false;
+      const localUsersBeforeSync=JSON.parse(JSON.stringify(db.users||{}));
+      const mergedTransfers=mergeRecordsById(remote.coinTransfers,db.coinTransfers,'coinTransfer');
+      const remoteTransferIds=new Set((remote.coinTransfers||[]).map(t=>String(t.id)));
+      const pendingTransfers=(db.coinTransfers||[]).filter(t=>t && !remoteTransferIds.has(String(t.id)));
       if(remote.users && typeof remote.users==='object'){
-        usersChanged=JSON.stringify(db.users||{})!==JSON.stringify(remote.users);
-        if(usersChanged) db.users=remote.users;
+        const nextUsers=JSON.parse(JSON.stringify(remote.users));
+        // Do not discard balances associated with bank transfers still pending in this browser.
+        pendingTransfers.forEach(t=>{
+          const localStudent=localUsersBeforeSync[t.studentUsername];
+          if(localStudent && nextUsers[t.studentUsername]) nextUsers[t.studentUsername].coins=Number(localStudent.coins)||0;
+        });
+        usersChanged=JSON.stringify(db.users||{})!==JSON.stringify(nextUsers);
+        if(usersChanged) db.users=nextUsers;
       }
+      transfersChanged=JSON.stringify(mergedTransfers)!==JSON.stringify(remote.coinTransfers||[]);
+      db.coinTransfers=mergedTransfers;
       if(Array.isArray(remote.messages)){
         messagesChanged=JSON.stringify(db.messages||[])!==JSON.stringify(remote.messages);
         if(messagesChanged) db.messages=remote.messages;
@@ -3025,13 +3057,13 @@ async function boot(){
       const mergedNotifs=mergeRecordsById(remote.notifications,db.notifications,'notification');
       notificationsChanged=JSON.stringify(mergedNotifs)!==JSON.stringify(remote.notifications||[]);
       db.notifications=mergedNotifs;
-      if(usersChanged || messagesChanged || submissionsChanged || notificationsChanged){
+      if(usersChanged || messagesChanged || submissionsChanged || notificationsChanged || transfersChanged){
         sessionUser=db.users[sessionUser.username] || sessionUser;
         try{ localStorage.setItem(DB_KEY,JSON.stringify(db)); }catch(e){ console.warn('Local sync cache failed:',e); }
         if(submissionsChanged || notificationsChanged || usersChanged) renderAll();
         else if(messagesChanged && currentTab==='messenger') renderMessenger();
         // اگر پاسخ‌برگ یا اعلان فقط در نسخه محلی بود، آن را به فضای ابری هم می‌فرستیم.
-        if(submissionsChanged || notificationsChanged) await pushCloudState(JSON.parse(JSON.stringify(db)));
+        if(submissionsChanged || notificationsChanged || transfersChanged) await pushCloudState(JSON.parse(JSON.stringify(db)));
       }
     }catch(error){ console.warn('Cloud sync failed:',error); }
   },5000);
