@@ -871,9 +871,14 @@ function cloudHeaders(extra={}){
   return Object.assign({'apikey':SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},extra);
 }
 async function pullCloudState(){
-  const response = await fetch(SUPABASE_STATE_ENDPOINT + '?id=eq.1&select=payload', {
-    method:'GET', headers:cloudHeaders(), cache:'no-store'
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 6500);
+  let response;
+  try {
+    response = await fetch(SUPABASE_STATE_ENDPOINT + '?id=eq.1&select=payload', {
+      method:'GET', headers:cloudHeaders(), cache:'no-store', signal:controller.signal
+    });
+  } finally { clearTimeout(timeout); }
   if(!response.ok) throw new Error('Supabase read ' + response.status);
   const rows = await response.json();
   return rows.length && rows[0].payload && Object.keys(rows[0].payload).length ? rows[0].payload : null;
@@ -881,11 +886,17 @@ async function pullCloudState(){
 function pushCloudState(snapshot){
   cloudPendingWrites++;
   const operation = cloudWriteQueue.then(async () => {
-    const response = await fetch(SUPABASE_STATE_ENDPOINT + '?on_conflict=id', {
-      method:'POST',
-      headers:cloudHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),
-      body:JSON.stringify({id:1,payload:snapshot,updated_at:new Date().toISOString()})
-    });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    let response;
+    try {
+      response = await fetch(SUPABASE_STATE_ENDPOINT + '?on_conflict=id', {
+        method:'POST',
+        headers:cloudHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),
+        body:JSON.stringify({id:1,payload:snapshot,updated_at:new Date().toISOString()}),
+        signal:controller.signal
+      });
+    } finally { clearTimeout(timeout); }
     if(!response.ok) throw new Error('Supabase write ' + response.status);
     cloudErrorShown = false;
     return true;
@@ -1211,9 +1222,16 @@ async function loadDB(){
   try{ const raw=localStorage.getItem(DB_KEY); if(raw) localData=JSON.parse(raw); }catch(e){ console.warn('Local DB read failed:',e); }
   try{ remoteData=await pullCloudState(); cloudReady=true; }
   catch(error){ console.error('Supabase load failed:',error); cloudReady=false; }
-  db=remoteData || localData || seedDB();
+  const liveData=db;
+  db=remoteData || localData || liveData || seedDB();
+  if(liveData && remoteData){
+    // Keep any locally available activity while reconciling with the cloud snapshot.
+    db.messages=mergeRecordsById(remoteData.messages,liveData.messages,'message');
+    db.submissions=mergeRecordsById(remoteData.submissions,liveData.submissions,'submission');
+    db.notifications=mergeRecordsById(remoteData.notifications,liveData.notifications,'notification');
+  }
   if(!db || typeof db!=='object') db=seedDB();
-  ['users','exams','submissions','notifications','giftCodes','messages'].forEach(k=>{ if(!db[k]) db[k]=(k==='users')?{}:[]; });
+  ['users','exams','submissions','notifications','giftCodes','messages','coinTransfers'].forEach(k=>{ if(!db[k]) db[k]=(k==='users')?{}:[]; });
   // پاسخ‌برگ‌های محلیِ ارسال‌شده را با نسخه ابری ادغام می‌کنیم تا دیتای قدیمی ابری حذفشان نکند.
   let repairedCloud=false;
   if(localData && remoteData){
@@ -1295,17 +1313,23 @@ function showLoginError(msg){
 }
 function handleLogin(e){
   e.preventDefault();
+  if(!db || !db.users){ showLoginError('اطلاعات هنوز آماده نشده؛ چند ثانیه دیگر تلاش کن.'); return; }
+  const submitBtn=document.querySelector('#loginForm button[type="submit"]');
+  if(submitBtn && submitBtn.disabled) return;
+  if(submitBtn){ submitBtn.disabled=true; submitBtn.dataset.oldText=submitBtn.textContent; submitBtn.textContent='در حال ورود…'; }
   const unameInput = document.getElementById('loginUser').value.trim();
   const pass = document.getElementById('loginPass').value;
   const key = Object.keys(db.users).find(k => k.toLowerCase() === unameInput.toLowerCase());
   const user = key ? db.users[key] : null;
   if(!user || user.password !== pass){
     showLoginError('نام کاربری یا رمز عبور اشتباه است ');
+    if(submitBtn){submitBtn.disabled=false;submitBtn.textContent=submitBtn.dataset.oldText||'ورود به آوا یار';}
     return;
   }
   try{ localStorage.setItem(SESSION_KEY, user.username); }catch(e){}
   sessionUser = user;
   document.getElementById('loginError').classList.add('hidden');
+  if(submitBtn){submitBtn.disabled=false;submitBtn.textContent=submitBtn.dataset.oldText||'ورود به آوا یار';}
   showApp();
 }
 function showLogin(){
@@ -1803,6 +1827,32 @@ function submitGrading(){
   renderAll();
 }
 
+
+/* ================= BANK / DIRECT COIN TRANSFER ================= */
+async function transferBankCoins(e){
+  if(e) e.preventDefault();
+  if(!sessionUser || sessionUser.role!=='manager'){toast('فقط مدیر دسترسی دارد.','error');return;}
+  const userEl=document.getElementById('bankStudent');
+  const amountEl=document.getElementById('bankAmount');
+  const noteEl=document.getElementById('bankNote');
+  const username=(userEl?.value||'').trim();
+  const amount=Math.floor(Number(amountEl?.value));
+  const student=db.users[username];
+  if(!student || student.role!=='student'){toast('دانش‌آموز انتخاب‌شده معتبر نیست.','error');return;}
+  if(!Number.isSafeInteger(amount) || amount<1 || amount>100000){toast('مقدار سکه باید بین ۱ تا ۱۰۰٬۰۰۰ باشد.','error');return;}
+  const before=Number(student.coins)||0;
+  student.coins=before+amount;
+  if(!Array.isArray(db.coinTransfers)) db.coinTransfers=[];
+  const transfer={id:uid(),studentUsername:username,amount,note:(noteEl?.value||'').trim().slice(0,120),by:sessionUser.username,createdAt:Date.now()};
+  db.coinTransfers.unshift(transfer);
+  const btn=document.querySelector('#bankForm button[type="submit"]');
+  if(btn){btn.disabled=true;btn.textContent='در حال ثبت…';}
+  const cloudSaved=await saveDB();
+  if(btn){btn.disabled=false;btn.textContent='واریز سکه';}
+  toast(cloudSaved?'واریز سکه با موفقیت در پایگاه داده ثبت شد.':'سکه در این دستگاه ثبت شد؛ اتصال ابری تأیید نشد و باید همگام‌سازی بررسی شود.',cloudSaved?'success':'error');
+  renderAll();
+}
+
 /* ================= GIFT CODES ================= */
 function createGiftCode(){
   if(!sessionUser || sessionUser.role !== 'manager') return;
@@ -2181,6 +2231,30 @@ function renderHomeManager(page){
       <button type="button" class="quick-btn" onclick="switchTab('points')">
         <span class="q-emoji"></span><span>گزارش نمرات</span>
       </button>
+    </div>
+
+
+    <div class="card bank-card" id="bankAdminCard">
+      <div class="card-title-row">
+        <div class="card-title">🏦 بانک آوا یار</div>
+        <span class="coin-balance">💰 واریز مستقیم سکه</span>
+      </div>
+      <p class="hint-text">دانش‌آموز را انتخاب کن، مقدار سکه را وارد کن و واریز را ثبت کن.</p>
+      <form id="bankForm" onsubmit="transferBankCoins(event)">
+        <div class="field">
+          <label for="bankStudent">حساب دانش‌آموز</label>
+          <select class="input" id="bankStudent" required>
+            <option value="">انتخاب دانش‌آموز…</option>
+            ${students.slice().sort((a,b)=>(a.displayName||'').localeCompare(b.displayName||'','fa')).map(st=>`<option value="${esc(st.username)}">${esc(st.displayName)} (@${esc(st.username)}) — ${faNum(st.coins||0)} سکه</option>`).join('')}
+          </select>
+        </div>
+        <div class="row-2">
+          <div class="field"><label for="bankAmount">تعداد سکه</label><input class="input" id="bankAmount" type="number" min="1" max="100000" step="1" placeholder="مثلاً ۵۰" required></div>
+          <div class="field"><label for="bankNote">توضیح (اختیاری)</label><input class="input" id="bankNote" maxlength="120" placeholder="هدیه، تشویق…"></div>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">واریز سکه به حساب</button>
+      </form>
+      ${Array.isArray(db.coinTransfers)&&db.coinTransfers.length?`<div class="gift-list">${db.coinTransfers.slice(0,5).map(t=>`<div class="gift-code-chip"><b>${esc((db.users[t.studentUsername]||{}).displayName||t.studentUsername)}</b><span>+${faNum(t.amount)} 🪙</span><small>${faDateTime(t.createdAt)}</small></div>`).join('')}</div>`:''}
     </div>
 
     <div class="card">
@@ -2631,7 +2705,25 @@ function renderMessenger(){
   const box=document.getElementById('chatMessages'); if(box) box.scrollTop=box.scrollHeight;
 }
 function selectChat(username){window.activeChatUser=username;renderMessenger();}
-function sendChatMessage(e){e.preventDefault();const input=document.getElementById('chatText');const value=(input?.value||'').trim();const to=window.activeChatUser;if(!value||!to)return;if(!Array.isArray(db.messages))db.messages=[];db.messages.push({id:uid(),from:sessionUser.username,to,text:value,time:Date.now()});saveDB();renderMessenger();}
+async function sendChatMessage(e){
+  e.preventDefault();
+  const input=document.getElementById('chatText');
+  const form=input?.closest('form');
+  const sendBtn=form?.querySelector('button[type="submit"]');
+  const value=(input?.value||'').trim();
+  const to=window.activeChatUser;
+  if(!value||!to||!sessionUser||!db.users[to]) return;
+  if(sendBtn && sendBtn.disabled) return;
+  if(sendBtn){sendBtn.disabled=true;sendBtn.textContent='…';}
+  if(!Array.isArray(db.messages)) db.messages=[];
+  const message={id:uid(),from:sessionUser.username,to,text:value,time:Date.now()};
+  db.messages.push(message);
+  const saved=await saveDB();
+  if(input) input.value='';
+  renderMessenger();
+  if(!saved) toast('پیام در این دستگاه ثبت شد؛ همگام‌سازی ابری هنوز تأیید نشده است.','error');
+  if(sendBtn){sendBtn.disabled=false;sendBtn.textContent='ارسال';}
+}
 
 /* ================= ME / PROFILE ================= */
 function renderMe(){
@@ -2894,8 +2986,23 @@ function renderAll(){
 /* ================= BOOT ================= */
 async function boot(){
   applyTheme(getTheme());
-  await loadDB();
-  document.getElementById('loginForm').addEventListener('submit', handleLogin);
+  const loginForm=document.getElementById('loginForm');
+  if(loginForm) loginForm.addEventListener('submit', handleLogin);
+  // Render local cache immediately; cloud load has a strict timeout so a slow network cannot freeze login.
+  try{
+    const raw=localStorage.getItem(DB_KEY);
+    if(raw){
+      db=JSON.parse(raw);
+      if(!db || typeof db!=='object') db=null;
+      if(db){
+        ['users','exams','submissions','notifications','giftCodes','messages','coinTransfers'].forEach(k=>{if(!db[k])db[k]=k==='users'?{}:[];});
+      }
+    }
+  }catch(err){console.warn('Local cache unavailable:',err);}
+  if(!db) db=seedDB();
+  const cloudLoad=loadDB();
+  await Promise.race([cloudLoad,new Promise(resolve=>setTimeout(resolve,6800))]);
+  document.getElementById('avatarFileInput').addEventListener('change', handleAvatarFile);
   document.getElementById('avatarFileInput').addEventListener('change', handleAvatarFile);
   // همگام‌سازی کاربران، پیام‌ها و پاسخ‌برگ‌ها؛ ادغام بر اساس شناسه مانع حذف پاسخ محلی می‌شود.
   setInterval(async () => {
